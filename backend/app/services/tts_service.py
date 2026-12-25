@@ -31,29 +31,65 @@ class KokoroTTSService:
         self.voice = voice
 
     async def health(self) -> None:
-        """Raise if Kokoro is unreachable."""
+        """Raise if the local TTS server is unreachable.
+
+        Supertonic has no /v1/models route; /v1/styles proves the server and
+        loaded model are up. Fall back to /v1/models for Kokoro-FastAPI.
+        """
         async with httpx.AsyncClient() as client:
-            r = await client.get(f"{self.base_url}/v1/models", timeout=5.0)
+            r = await client.get(f"{self.base_url}/v1/styles", timeout=5.0)
+            if r.status_code == 404:
+                r = await client.get(f"{self.base_url}/v1/models", timeout=5.0)
             r.raise_for_status()
 
     async def synthesize(
         self, text: str, voice: str | None = None, language: str | None = None
     ) -> bytes:
-        """Call Kokoro-FastAPI and return MP3 audio bytes."""
-        _ = language  # Kokoro handles language via the voice model itself
+        """Call a local OpenAI-compatible TTS server and return MP3 audio bytes.
+
+        Local patch: speaks Supertonic 3 (`supertonic serve`) instead of
+        Kokoro-FastAPI. Supertonic needs an explicit language code, a fixed
+        slower speed, and only emits WAV -- so request WAV and transcode to
+        MP3 with lameenc.
+        """
+        lang = (language or "sv").split("-")[0].lower() or "sv"
+        if lang not in {
+            "en", "ko", "ja", "ar", "bg", "cs", "da", "de", "el", "es", "et",
+            "fi", "fr", "hi", "hr", "hu", "id", "it", "lt", "lv", "nl", "pl",
+            "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi",
+        }:
+            lang = "na"
         async with httpx.AsyncClient() as client:
             response = await client.post(
                 f"{self.base_url}/v1/audio/speech",
                 json={
-                    "model": "kokoro",
+                    "model": "supertonic-3",
                     "input": text,
                     "voice": voice or self.voice,
-                    "response_format": "mp3",
+                    "lang": lang,
+                    "speed": 1.0,
+                    "response_format": "wav",
                 },
-                timeout=30.0,
+                timeout=60.0,
             )
             response.raise_for_status()
-            return response.content
+            wav_bytes = response.content
+
+        import io
+        import wave
+
+        with wave.open(io.BytesIO(wav_bytes), "rb") as wav:
+            rate = wav.getframerate()
+            frames = wav.readframes(wav.getnframes())
+
+        import lameenc
+
+        encoder = lameenc.Encoder()
+        encoder.set_bit_rate(128)
+        encoder.set_in_sample_rate(rate)
+        encoder.set_channels(1)
+        encoder.set_quality(2)
+        return bytes(encoder.encode(frames)) + bytes(encoder.flush())
 
 
 class OpenAITTSService:

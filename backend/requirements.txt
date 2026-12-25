@@ -24,3 +24,4 @@ httpx==0.29.0
 httpx-ws==0.10.0
 aiosqlite==0.22.1
 stripe==15.6.2
+lameenc==1.8.2
