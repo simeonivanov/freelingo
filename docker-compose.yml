@@ -52,6 +52,8 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL}
       EXERCISE_GENERATION_TIMEOUT_SECONDS: ${EXERCISE_GENERATION_TIMEOUT_SECONDS:-600}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.commandcode.ai/provider/v1}
+      OPENAI_CUSTOM_HEADERS: 'CommandCode-Session-Id:freelingo-main'
       OPENAI_MODEL: ${OPENAI_MODEL}
       OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
@@ -159,18 +161,11 @@ services:
   # CPU-only host: use :cpu-latest and remove the 'deploy' block.
   # See: https://github.com/remsky/Kokoro-FastAPI
   kokoro:
-    image: ghcr.io/remsky/kokoro-fastapi-gpu:latest-cu128
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
     container_name: freelingo-kokoro
     restart: unless-stopped
     environment:
       - PYTHONUNBUFFERED=1
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
 
   # STT (faster-whisper) ──────────────────────────────────────────
   # Only required when STT_PROVIDER=local (default).
@@ -179,16 +174,9 @@ services:
   # CPU-only host:     replace image tag with onerahmet/openai-whisper-asr-webservice:latest
   #                    set ASR_MODEL=base or small, and remove the entire 'deploy' block.
   whisper:
-    image: onerahmet/openai-whisper-asr-webservice:latest-gpu
+    image: onerahmet/openai-whisper-asr-webservice:latest
     container_name: freelingo-whisper
     restart: unless-stopped
     environment:
       - ASR_MODEL=${STT_MODEL:-large-v3-turbo}
       - ASR_ENGINE=${STT_ENGINE:-faster_whisper}
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]

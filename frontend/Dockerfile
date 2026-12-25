@@ -14,6 +14,10 @@ COPY messages/ ./messages/
 # (deps stage generates them but COPY frontend/ . above overwrites public/vad from source)
 RUN node scripts/copy-vad-models.js
 ENV NEXT_TELEMETRY_DISABLED=1
+# Local patch: baked into client JS at build time (NEXT_PUBLIC_* are inlined
+# by Next.js). Browser dials ws://<value>/ws/conversation for voice chat.
+ARG NEXT_PUBLIC_API_URL=
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build
 
 FROM node:26.13.1-alpine AS runner

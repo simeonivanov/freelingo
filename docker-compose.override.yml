@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: freelingo-backend:local
+    pull_policy: never
+    depends_on:
+      supertonic:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  supertonic:
+    build:
+      context: ./supertonic-service
+      dockerfile: Dockerfile
+    image: freelingo-supertonic:local
+    container_name: freelingo-supertonic
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ""
+    image: freelingo-frontend:local
+    pull_policy: never
+    environment:
+      NEXT_PUBLIC_API_URL: ""
+
+  kokoro:
+    profiles:
+      - kokoro-disabled
+
+volumes: {}
