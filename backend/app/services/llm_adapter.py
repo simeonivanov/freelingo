@@ -948,7 +948,7 @@ class LLMAdapter:
     ) -> BaseModel:
         messages_with_format = messages + [
             {
-                "role": "system",
+                "role": "user",
                 "content": JSON_ONLY_INSTRUCTION,
             }
         ]
