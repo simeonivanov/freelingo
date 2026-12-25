@@ -45,7 +45,19 @@ class WhisperSTTService:
                 timeout=60.0,
             )
             logger.debug("[stt] Response status: %s", response.status_code)
-            response.raise_for_status()
+            if response.status_code >= 400:
+                # Header-only/short MediaRecorder blobs make Whisper reject
+                # the upload with 400 ("Could not read ... End of file").
+                # Surface that as a client error instead of crashing to 500.
+                detail = (response.text or "").strip()[:300] or "undecodable audio"
+                logger.warning(
+                    "[stt] Whisper rejected upload status=%s detail=%r",
+                    response.status_code,
+                    detail,
+                )
+                if response.status_code < 500:
+                    raise ValueError(f"Whisper rejected audio ({response.status_code}): {detail}")
+                raise RuntimeError(f"Whisper unavailable ({response.status_code}): {detail}")
             data = response.json()
             # Response: {"text": "...", ...}
             text = data.get("text", "").strip()

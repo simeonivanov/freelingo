@@ -59,10 +59,20 @@ async def speech_to_text(
         model=getattr(stt_service, "model", None),
         audio_bytes=len(audio_bytes),
     )
-    text = await stt_service.transcribe(
-        audio_bytes,
-        audio.filename or "audio.webm",
-        mime_type=audio.content_type or "audio/webm",
-        language=language,
-    )
+    try:
+        text = await stt_service.transcribe(
+            audio_bytes,
+            audio.filename or "audio.webm",
+            mime_type=audio.content_type or "audio/webm",
+            language=language,
+        )
+    except ValueError as exc:
+        # Undecodable/short upload (e.g. header-only MediaRecorder blob).
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)
+        ) from exc
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc)
+        ) from exc
     return STTResponse(text=text)
