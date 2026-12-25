@@ -395,7 +395,13 @@ function LessonContent() {
     const finalAnswer = overrideAnswer ?? answer
     if (!finalAnswer.trim()) return
     const exercise = exercises[currentExercise]
-    if (!exercise || exercise.score != null) return
+    // Local patch: pronunciation exercises may be retried (best score kept
+    // server-side); all other types stay one-shot.
+    if (
+      !exercise ||
+      (exercise.score != null && exercise.exercise_type !== 'pronunciation')
+    )
+      return
     if (
       exercise.exercise_type === 'listening' &&
       (!isListeningReady(exercise) || !exercise.options?.includes(finalAnswer))
@@ -1245,11 +1251,29 @@ function LessonContent() {
                       {exercise.options[0]}
                     </TargetLanguageText>
                   )}
-                  {!isEvaluated && !isReview && lesson && (
+                  {/* Local patch: recorder stays available after scoring so
+                      pronunciation can be retried (best score kept). */}
+                  {!isReview && lesson && (
                     <VoiceRecorder
                       studyPlanId={lesson.study_plan_id}
                       onTranscription={(text) => submitAnswer(text)}
                       onBusyChange={setVoiceRecorderBusy}
+                      onRecordStart={() =>
+                        setExercises((prev) =>
+                          prev.map((item) =>
+                            item.id === exercise.id
+                              ? {
+                                  ...item,
+                                  score: null,
+                                  feedback: null,
+                                  feedback_language: null,
+                                  feedback_answer_parts: null,
+                                  corrections: null,
+                                }
+                              : item
+                          )
+                        )
+                      }
                       maxSeconds={8}
                       disabled={operationPending}
                     />

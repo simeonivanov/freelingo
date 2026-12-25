@@ -619,7 +619,14 @@ async def answer_exercise(
     native_language = current_user.native_language
     feedback_language = native_language if native_language in _ANSWER_FEEDBACK else "en"
 
-    if exercise.answered_at is not None:
+    # Local patch: pronunciation exercises may be retried. Retries keep the
+    # best score and do not re-run daily progress (see below); every other
+    # exercise type stays one-shot.
+    _is_pron_retry = (
+        exercise.exercise_type == "pronunciation" and exercise.answered_at is not None
+    )
+    _prev_score = exercise.score
+    if exercise.answered_at is not None and not _is_pron_retry:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Exercise already answered"
         )
@@ -759,20 +766,46 @@ async def answer_exercise(
     else:
         raise HTTPException(status_code=409, detail="Unsupported exercise type")
 
+    # Best-score retention on pronunciation retries: a worse retry keeps the
+    # stored score/feedback/answer; a better one replaces them.
+    _retry_improved = False
+    if _is_pron_retry and _prev_score is not None:
+        if exercise.score is not None and exercise.score > _prev_score:
+            _retry_improved = True
+        else:
+            exercise.score = _prev_score
+            exercise.user_answer = data.answer
+            exercise.feedback_language = feedback_language
+            await db.commit()
+            await db.refresh(exercise)
+            return ExerciseAnswerResponse(
+                id=exercise.id,
+                score=exercise.score,
+                feedback=exercise.feedback,
+                feedback_language=exercise.feedback_language,
+                feedback_answer_parts=_feedback_answer_parts(exercise),
+                correct_answer=exercise.correct_answer,
+                corrections=exercise.corrections,
+            )
+
     exercise.user_answer = data.answer
     exercise.feedback_language = feedback_language
     exercise.answered_at = datetime.now(UTC).replace(tzinfo=None)
     await db.commit()
     await db.refresh(exercise)
 
-    await update_daily_progress(
-        db,
-        current_user.id,
-        exercise_correct=exercise.score >= 0.5,
-        skill=lesson.lesson_type,
-        skill_score=exercise.score,
-        study_plan_id=lesson.study_plan_id,
-    )
+    # First attempts always record progress. Pronunciation retries record
+    # skill progress only when they improved the score, so XP/exercise
+    # totals are never double-counted.
+    if not _is_pron_retry or _retry_improved:
+        await update_daily_progress(
+            db,
+            current_user.id,
+            exercise_correct=exercise.score >= 0.5,
+            skill=lesson.lesson_type,
+            skill_score=exercise.score,
+            study_plan_id=lesson.study_plan_id,
+        )
 
     return ExerciseAnswerResponse(
         id=exercise.id,
