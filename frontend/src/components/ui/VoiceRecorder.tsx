@@ -34,8 +34,6 @@ export function VoiceRecorder({
   onRecordStart,
 }: VoiceRecorderProps) {
   const [state, setState] = useState<RecorderState>('idle')
-  // TEMP diagnostic (phone debugging): surfaces capture mode + real error.
-  const [debugMsg, setDebugMsg] = useState<string>('')
   const streamRef = useRef<MediaStream | null>(null)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const chunksRef = useRef<Float32Array[]>([])
@@ -97,9 +95,8 @@ export function VoiceRecorder({
     streamRef.current = null
   }
 
-  function showError(detail?: string) {
+  function showError() {
     if (!mountedRef.current) return
-    if (detail) setDebugMsg(detail)
     setState('error')
     if (errorResetRef.current) clearTimeout(errorResetRef.current)
     errorResetRef.current = setTimeout(() => {
@@ -143,9 +140,6 @@ export function VoiceRecorder({
       if (mediaBlob && mediaBlob.size > 0) {
         if (!mountedRef.current) return
         setState('transcribing')
-        setDebugMsg(
-          `uploading MediaRecorder blob ${mediaBlob.size}B type=${mediaBlob.type || 'audio/webm'}`
-        )
         const formData = new FormData()
         formData.append('audio', mediaBlob, 'recording.webm')
         formData.append('study_plan_id', String(context.studyPlanId))
@@ -165,14 +159,9 @@ export function VoiceRecorder({
       }
 
       if (chunks.length === 0) {
-        showError(
-          `no audio captured (chunks=0 rate=${inputRate} media=${mediaBlob ? mediaBlob.size : 'none'})`
-        )
+        showError()
         return
       }
-      setDebugMsg(
-        `captured chunks=${chunks.length} rate=${inputRate} ctx=${audioCtxRef.current?.state ?? 'gone'}`
-      )
 
       if (!mountedRef.current) return
       setState('transcribing')
@@ -201,13 +190,10 @@ export function VoiceRecorder({
           source.start(0)
           const rendered = await offlineCtx.startRendering()
           samples = rendered.getChannelData(0)
-        } catch (resampleErr) {
+        } catch {
           // Firefox Android can reject OfflineAudioContext rendering;
           // fall back to linear-interpolation resampling so upload proceeds.
           samples = resampleLinear(combined, inputRate, 16000)
-          setDebugMsg(
-            `resample fallback used (${resampleErr instanceof Error ? resampleErr.name : 'err'})`
-          )
         }
       }
 
@@ -233,10 +219,8 @@ export function VoiceRecorder({
       if (!mountedRef.current) return
       await context.onTranscription(text)
       if (mountedRef.current) setState('idle')
-    } catch (err) {
-      showError(
-        err instanceof Error ? `${err.name}: ${err.message}` : 'unknown STT error'
-      )
+    } catch {
+      showError()
     } finally {
       if (requestAbortRef.current === controller) {
         requestAbortRef.current = null
@@ -272,9 +256,10 @@ export function VoiceRecorder({
         void processAndSend(sampleRate, context, blob)
       }
       try {
+        // Flush buffered chunks, then stop. (A pause/resume cycle here
+        // raced Firefox Android and intermittently discarded audio,
+        // leaving header-only blobs Whisper transcribed as empty.)
         recorder.requestData()
-        recorder.pause()
-        recorder.resume()
         recorder.stop()
       } catch {
         cleanupAudio()
@@ -431,9 +416,6 @@ export function VoiceRecorder({
       >
         <span aria-hidden="true">{icon}</span> {label}
       </button>
-      {debugMsg && (
-        <span className="text-fl-error-fg max-w-56 text-xs break-all">{debugMsg}</span>
-      )}
     </span>
   )
 }
