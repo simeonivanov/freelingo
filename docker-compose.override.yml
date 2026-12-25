@@ -9,7 +9,9 @@ services:
       supertonic:
         condition: service_started
     ports:
-      - "127.0.0.1:8000:8000"
+      # LAN-reachable so the phone can open ws://192.168.x.x:8000/ws/conversation
+      # directly (no Caddy router). Same HTTP trust boundary as :3000.
+      - "8000:8000"
 
   supertonic:
     build:

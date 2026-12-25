@@ -21,9 +21,16 @@ export function buildConversationWsUrl(): string {
     // e.g. "https://api.example.com" → "wss://api.example.com"
     wsBase = base.replace(/^http/, 'ws')
   } else {
-    // Same origin — derive from window.location
+    // Local patch: no same-origin WS router in this deployment (Next.js
+    // rewrites cannot upgrade WebSockets). Derive the backend port (8000)
+    // on the *same hostname* as the page, so both http://localhost:3000
+    // (PC) and http://192.168.x.x:3000 (phone, with the Firefox
+    // secure-context allowlist) reach ws://<host>:8000. If a future
+    // reverse proxy fronts both on :443/:80, set NEXT_PUBLIC_API_URL
+    // instead to restore pure same-origin behavior.
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    wsBase = `${proto}//${window.location.host}`
+    const hostname = window.location.hostname
+    wsBase = `${proto}//${hostname}:8000`
   }
 
   return `${wsBase}/ws/conversation`
