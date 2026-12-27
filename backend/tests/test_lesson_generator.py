@@ -525,6 +525,208 @@ class TestBuildPreviousLessonsSummary:
         assert "vocabulary taught: buchen" in summary
 
 
+class TestParagraphViolation:
+    @staticmethod
+    def _lesson(target_text: str, native_text: str | None = None) -> LessonContent:
+        return LessonContent(
+            lesson_type="grammar",
+            title="Paragraphs",
+            cefr_level="A1",
+            explanation={"text": target_text, "key_points": [], "examples": []},
+            native_explanation={"text": native_text, "key_points": [], "examples": []}
+            if native_text is not None
+            else None,
+            exercises=[],
+            vocabulary=[],
+            grammar_refs=[],
+        )
+
+    def test_short_single_paragraph_is_allowed(self):
+        from app.services.lesson_generator import paragraph_violation
+
+        assert paragraph_violation(self._lesson("Short explanation.")) is False
+
+    def test_long_single_paragraph_is_flagged(self):
+        from app.services.lesson_generator import paragraph_violation
+
+        assert paragraph_violation(self._lesson("word " * 80)) is True
+
+    def test_long_explanation_with_blank_line_passes(self):
+        from app.services.lesson_generator import paragraph_violation
+
+        text = ("word " * 80) + "\n\n" + ("word " * 80)
+        assert paragraph_violation(self._lesson(text)) is False
+
+    def test_native_single_paragraph_is_flagged(self):
+        from app.services.lesson_generator import paragraph_violation
+
+        lesson = self._lesson("Short.\n\nTwo paragraphs.", "word " * 80)
+        assert paragraph_violation(lesson) is True
+
+
+class TestFindUntaughtTestedForms:
+    @staticmethod
+    def _lesson(exercise: ExerciseContent, text: str = "A short explanation.") -> LessonContent:
+        return LessonContent(
+            lesson_type="grammar",
+            title="Test",
+            cefr_level="A1",
+            explanation={"text": text, "key_points": [], "examples": []},
+            exercises=[exercise],
+            vocabulary=[],
+            grammar_refs=[],
+        )
+
+    def test_production_form_only_in_listening_audio_is_flagged(self):
+        from app.services.lesson_generator import find_untaught_tested_forms
+
+        previous = [
+            {
+                "title": "L1",
+                "lesson_type": "listening",
+                "content": {
+                    "explanation": {"text": "Listen carefully.", "key_points": []},
+                    "exercises": [
+                        {
+                            "type": "listening",
+                            "correct": "Uppsala",
+                            "listening_text": "Jag heter Lina.",
+                        }
+                    ],
+                    "vocabulary": [{"word": "jag heter"}],
+                },
+            }
+        ]
+        exercise = ExerciseContent(
+            type="multiple_choice",
+            question="Du ___ Noor.",
+            options=["heter", "hette"],
+            correct="heter",
+        )
+        assert find_untaught_tested_forms(self._lesson(exercise), previous) == ["heter"]
+
+    def test_listening_comprehension_answer_is_exempt(self):
+        from app.services.lesson_generator import find_untaught_tested_forms
+
+        exercise = ExerciseContent(
+            type="listening",
+            question="Vilken stad?",
+            options=["Uppsala", "Malmö"],
+            correct="Uppsala",
+            listening_text="Jag är från Uppsala.",
+        )
+        assert find_untaught_tested_forms(self._lesson(exercise), []) == []
+
+    def test_explained_but_unpracticed_production_form_is_flagged(self):
+        from app.services.lesson_generator import find_untaught_tested_forms
+
+        previous = [
+            {
+                "title": "L1",
+                "lesson_type": "grammar",
+                "content": {
+                    "explanation": {
+                        "text": "Hans och hennes ändras inte.",
+                        "key_points": [],
+                    },
+                    "exercises": [],
+                },
+            }
+        ]
+        exercise = ExerciseContent(
+            type="fill_blank",
+            question="___ syster heter Eva.",
+            correct="Hennes",
+        )
+        assert find_untaught_tested_forms(self._lesson(exercise), previous) == ["Hennes"]
+
+    def test_recap_in_own_explanation_passes(self):
+        from app.services.lesson_generator import find_untaught_tested_forms
+
+        previous = [
+            {
+                "title": "L1",
+                "lesson_type": "grammar",
+                "content": {
+                    "explanation": {"text": "Hans och hennes ändras inte.", "key_points": []},
+                    "exercises": [],
+                },
+            }
+        ]
+        exercise = ExerciseContent(
+            type="fill_blank",
+            question="___ syster heter Eva.",
+            correct="Hennes",
+        )
+        lesson = self._lesson(exercise, "Hans och hennes ändras inte med substantivet.")
+        assert find_untaught_tested_forms(lesson, previous) == []
+
+
+class TestGenerateLessonQualityRetry:
+    @staticmethod
+    def _content(text: str, correct: str = "heter") -> LessonContent:
+        return LessonContent(
+            lesson_type="grammar",
+            title="Quality",
+            cefr_level="A1",
+            unit_id="a1_unit_1",
+            explanation={"text": text, "key_points": [], "examples": []},
+            exercises=[
+                ExerciseContent(
+                    type="multiple_choice",
+                    question="Du ___ Noor.",
+                    options=["heter", "hette"],
+                    correct=correct,
+                )
+            ],
+            vocabulary=[],
+            grammar_refs=[],
+        )
+
+    @pytest.mark.asyncio
+    async def test_paragraph_violation_triggers_one_corrective_retry(self):
+        from app.services.lesson_generator import generate_lesson
+
+        bad = self._content("word " * 80 + " heter. ", correct="heter")
+        good = self._content("Short.\n\nDu heter Noor. Formen heter är densamma.", correct="heter")
+        mock_llm = AsyncMock(side_effect=[bad, good])
+        with patch("app.services.lesson_generator.llm_adapter.structured_output", mock_llm):
+            result = await generate_lesson(
+                cefr_level="A1",
+                lesson_type="grammar",
+                topic="Quality",
+                week=1,
+                day=1,
+                unit_id="a1_unit_1",
+                target_language="en-GB",
+            )
+
+        assert mock_llm.await_count == 2
+        assert result is good
+        correction = mock_llm.await_args_list[1].args[0][0]["content"]
+        assert "packed a long explanation into one paragraph" in correction
+
+    @pytest.mark.asyncio
+    async def test_clean_lesson_does_not_retry(self):
+        from app.services.lesson_generator import generate_lesson
+
+        clean = self._content("Short.\n\nDu heter Noor.", correct="heter")
+        mock_llm = AsyncMock(return_value=clean)
+        with patch("app.services.lesson_generator.llm_adapter.structured_output", mock_llm):
+            result = await generate_lesson(
+                cefr_level="A1",
+                lesson_type="grammar",
+                topic="Quality",
+                week=1,
+                day=1,
+                unit_id="a1_unit_1",
+                target_language="en-GB",
+            )
+
+        assert mock_llm.await_count == 1
+        assert result is clean
+
+
 class TestGenerateLessonPreviousLessons:
     @staticmethod
     def _lesson_content() -> LessonContent:

@@ -242,7 +242,9 @@ STRICT CONSTRAINTS:
     explanation explicitly states (including a one-paragraph recap of a form taught in a previous
     lesson) — or that a previous lesson both explained and exercised. Never test a form that was
     merely mentioned in passing, only appeared in listening audio, or is absent from both this
-    lesson's explanation and the previous lessons above.
+    lesson's explanation and the previous lessons above. For production exercises
+    (multiple_choice, fill_blank, free_write, pronunciation), hearing a form in listening audio
+    or seeing it in the vocabulary list does NOT count as teaching it.
 14. PARAGRAPHS: in "explanation.text" and "native_explanation.text", separate each distinct idea
     (a new rule, contrast, or sub-topic) with a blank line (\\n\\n). Never pack two unrelated
     ideas into one paragraph. Keep each paragraph to one idea of about 2-4 sentences.
@@ -426,7 +428,8 @@ Before returning, verify:
 - If previous lessons of the unit were listed, no example sentence, exercise sentence, or
   explanation wording is taken from them.
 - Every exercise tests only forms stated in this lesson's explanation (or recapped there from a
-  previous lesson) or forms a previous lesson both explained and exercised.
+  previous lesson) or forms a previous lesson both explained and exercised. For production
+  exercises, listening audio and vocabulary exposure alone do not count as teaching.
 - explanation.text and native_explanation.text separate distinct ideas with blank lines.
 """
 

@@ -199,14 +199,43 @@ def build_coverage_ledger(previous_lessons: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def find_untaught_tested_forms(lesson: LessonContent, previous_lessons: list[dict[str, Any]]) -> list[str]:
-    """Heuristic post-check: exercise answers never explained or practiced before.
+def _explanation_paragraphs(lesson: LessonContent) -> tuple[list[str], list[str]]:
+    """Return nonblank target/native explanation paragraphs from a lesson model."""
+    def _paras(block: object) -> list[str]:
+        if isinstance(block, dict):
+            text = block.get("text") or ""
+        else:
+            text = getattr(block, "text", "") or ""
+        return [p.strip() for p in str(text).split("\n\n") if p.strip()]
 
-    Conservative by design — only flags single/multi-word answers that appear
-    in no previous explanation/key_points, were never a correct answer before,
-    and are not stated in this lesson's own explanation. Listening audio text
-    is excluded from the "explained" evidence: hearing a form is not being
-    taught it.
+    return _paras(lesson.explanation), _paras(lesson.native_explanation)
+
+
+def paragraph_violation(lesson: LessonContent) -> bool:
+    """True when a long explanation is still one packed paragraph.
+
+    The prompt requires blank-line-separated paragraphs. This deterministic
+    check sends long single-paragraph drafts through the same corrective
+    retry as untaught forms, while allowing short one-paragraph explanations.
+    """
+    target_paras, native_paras = _explanation_paragraphs(lesson)
+    for paragraphs in (target_paras, native_paras):
+        total_chars = sum(len(p) for p in paragraphs)
+        if total_chars > 350 and len(paragraphs) < 2:
+            return True
+    return False
+
+
+def find_untaught_tested_forms(lesson: LessonContent, previous_lessons: list[dict[str, Any]]) -> list[str]:
+    """Heuristic post-check: production answers with no taught evidence.
+
+    Conservative by design — only production exercises (`multiple_choice`,
+    `fill_blank`, `free_write`, `pronunciation`) are checked. Listening
+    comprehension is exempt because its answers must come from the audio.
+    A short answer is flagged only when it was absent from previous
+    explanations, was never a correct answer before, and is not stated in
+    this lesson's target explanation. Listening transcripts and vocabulary
+    are deliberately not evidence: exposure is not teaching.
     """
     explained: list[str] = []
     practiced: set[str] = set()
@@ -236,17 +265,17 @@ def find_untaught_tested_forms(lesson: LessonContent, previous_lessons: list[dic
             return True
         if folded in practiced or folded in own_explanation:
             return True
-        # Mentioned in a previous explanation but never exercised there, and
-        # not recapped here: exactly the "hennes" gap. Free-form long answers
-        # (sentences, names) are not single forms and are not flagged.
-        explained_before = any(folded in text for text in explained)
+        # Short production answers need positive taught evidence. This covers
+        # both the "hennes" case (explained before but never practiced and not
+        # recapped here) and forms only heard in audio/seen in vocabulary.
+        # Longer free-form answers are not treated as single forms.
         is_single_form = len(folded.split()) <= 2 and len(folded) <= 30
-        if explained_before and is_single_form:
-            return False
-        return True
+        return not is_single_form
 
     untaught: list[str] = []
     for exercise in lesson.exercises:
+        if exercise.type == "listening":
+            continue
         answer = (exercise.correct or "").strip()
         if answer and not _taught(answer) and answer.casefold() not in [u.casefold() for u in untaught]:
             untaught.append(answer)
@@ -323,27 +352,40 @@ async def generate_lesson(
     schema = ListeningLessonContent if lesson_type == "listening" else LessonContent
     lesson = await llm_adapter.structured_output([{"role": "system", "content": prompt}], schema)
 
-    # Post-generation teach-before-test check: one corrective retry if an
-    # exercise tests a form no previous lesson taught/practiced and this
-    # lesson's explanation does not state. Best-effort: keep the candidate
-    # with fewer violations rather than failing generation outright.
+    # Post-generation quality checks: one combined corrective retry for
+    # untaught production forms and/or a long single-paragraph explanation.
+    # Best-effort: keep the candidate with fewer total violations rather
+    # than failing generation outright.
     untaught = find_untaught_tested_forms(lesson, siblings)
-    if untaught:
-        correction = (
-            prompt
-            + "\n\nCORRECTION REQUIRED: the previous draft tested these forms without "
-            "teaching them: "
-            + ", ".join(untaught)
-            + ". Regenerate the lesson so every tested form is either stated in this "
-            "lesson explanation (add a short recap paragraph first) or was already "
-            "explained and exercised in a previous lesson. Do not test those forms "
-            "unless you teach them here."
-        )
+    needs_paragraphs = paragraph_violation(lesson)
+    if untaught or needs_paragraphs:
+        correction_parts = [prompt]
+        if untaught:
+            correction_parts.append(
+                "\n\nCORRECTION REQUIRED: the previous draft tested these production "
+                "forms without teaching them: "
+                + ", ".join(untaught)
+                + ". Regenerate the lesson so every tested production form is either "
+                "stated in this lesson explanation (add a short recap paragraph first) "
+                "or was already explained and exercised in a previous lesson. Hearing "
+                "a form in listening audio or seeing it in vocabulary is not teaching "
+                "it. Do not test those forms unless you teach them here."
+            )
+        if needs_paragraphs:
+            correction_parts.append(
+                "\n\nCORRECTION REQUIRED: the previous draft packed a long explanation "
+                "into one paragraph. Regenerate it with each distinct idea in its own "
+                "paragraph, separated by a blank line, in both explanation.text and "
+                "native_explanation.text."
+            )
         try:
             candidate = await llm_adapter.structured_output(
-                [{"role": "system", "content": correction}], schema
+                [{"role": "system", "content": "".join(correction_parts)}], schema
             )
-            if len(find_untaught_tested_forms(candidate, siblings)) <= len(untaught):
+            candidate_untaught = find_untaught_tested_forms(candidate, siblings)
+            candidate_violations = len(candidate_untaught) + int(paragraph_violation(candidate))
+            original_violations = len(untaught) + int(needs_paragraphs)
+            if candidate_violations <= original_violations:
                 lesson = candidate
         except Exception:
             pass
