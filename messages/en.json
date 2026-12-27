@@ -813,7 +813,7 @@
     "reviewDeleteError": "We could not delete your review. Please try again.",
     "cardAudioSpeed": "Audio speed",
     "audioSpeed": "Audio speed",
-    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio. Minimum 0.70x (voice model limit).",
     "saveAudioSpeed": "Save Changes",
     "audioSpeedSaved": "Audio speed saved."
   },

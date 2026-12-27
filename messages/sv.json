@@ -813,7 +813,7 @@
     "reviewDeleteError": "Det gick inte att radera omdömet. Försök igen.",
     "cardAudioSpeed": "Ljudhastighet",
     "audioSpeed": "Ljudhastighet",
-    "audioSpeedHint": "Hur snabbt Lingu läser högt. Gäller ljudet i lektioner och övningar.",
+    "audioSpeedHint": "Hur snabbt Lingu läser högt. Gäller ljudet i lektioner och övningar. Minst 0,70x (röstmodellens gräns).",
     "saveAudioSpeed": "Spara ändringar",
     "audioSpeedSaved": "Ljudhastigheten har sparats."
   },

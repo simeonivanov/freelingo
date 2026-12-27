@@ -229,7 +229,7 @@ class UserUpdateRequest(BaseModel):
     conversation_max_duration: int | None = None
     conversation_inactivity_timeout: int | None = None
     conversation_speech_pause: int | None = None
-    tts_speed: float | None = Field(default=None, ge=0.5, le=1.5)
+    tts_speed: float | None = Field(default=None, ge=0.7, le=1.5)
     bio: str | None = Field(default=None, max_length=500)
     learning_goals: list[str] | None = None
 

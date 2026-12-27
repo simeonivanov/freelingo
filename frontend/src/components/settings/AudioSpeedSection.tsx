@@ -63,7 +63,7 @@ export function AudioSpeedSection({ title }: { title?: string } = {}) {
         </legend>
         <input
           type="range"
-          min={0.5}
+          min={0.7}
           max={1.5}
           step={0.05}
           value={speed}

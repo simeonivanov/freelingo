@@ -20,10 +20,11 @@ _OPENAI_REALTIME_VOICES = frozenset(
 
 
 def get_local_tts_speed() -> float:
-    """Live local-TTS speed from TTS_SPEED_FILE (default 1.0, clamped 0.5-1.5).
+    """Live local-TTS speed from TTS_SPEED_FILE (default 1.0, clamped 0.7-1.5).
 
     Re-read on every synthesis so editing the mounted file on the host
     changes the next clip without rebuilding or restarting the backend.
+    The 0.7 floor matches Supertonic's own validation minimum.
     """
     path = os.environ.get("TTS_SPEED_FILE", "/app/tts-speed.txt")
     try:
@@ -31,7 +32,7 @@ def get_local_tts_speed() -> float:
             value = float(fh.read().strip())
     except (OSError, ValueError):
         return 1.0
-    return min(1.5, max(0.5, value))
+    return min(1.5, max(0.7, value))
 
 
 def get_tts_audio_format(service: object) -> tuple[str, str]:
@@ -105,7 +106,7 @@ class KokoroTTSService:
                     "input": text,
                     "voice": voice or self.voice,
                     "lang": lang,
-                    "speed": get_local_tts_speed() if speed is None else speed,
+                    "speed": min(1.5, max(0.7, get_local_tts_speed() if speed is None else speed)),
                     "response_format": "wav",
                 },
                 timeout=60.0,
