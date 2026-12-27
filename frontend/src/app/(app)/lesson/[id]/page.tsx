@@ -222,6 +222,8 @@ function LessonContent() {
   const isReview = lesson?.is_completed ?? false
   const loadControllerRef = useRef<AbortController | null>(null)
   const operationRef = useRef<AbortController | null>(null)
+  const exerciseTopRef = useRef<HTMLDivElement | null>(null)
+  const previousExerciseIndexRef = useRef(0)
 
   useLayoutEffect(() => {
     return () => {
@@ -499,6 +501,15 @@ function LessonContent() {
       setCurrentExercise(currentExercise + 1)
     }
   }
+
+  // After pressing Next, land at the top of the new exercise box rather
+  // than leaving the bottom of the previous one (or the box after it) in view.
+  useLayoutEffect(() => {
+    const previousIndex = previousExerciseIndexRef.current
+    previousExerciseIndexRef.current = currentExercise
+    if (currentExercise === previousIndex) return
+    exerciseTopRef.current?.scrollIntoView({ block: 'start' })
+  }, [currentExercise])
 
   async function completeLessonHandler() {
     if (completingLessonRef.current) return
@@ -1075,7 +1086,7 @@ function LessonContent() {
 
         {/* Exercise */}
         {exercise && (
-          <div className="border-fl-border bg-fl-surface border">
+          <div ref={exerciseTopRef} className="border-fl-border scroll-mt-4 bg-fl-surface border">
             <div className="border-fl-border flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
               <div className="flex items-center gap-2">
                 <span className="text-fl-label text-fl-muted-2">●</span>
