@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Haluatko poistaa arvostelusi? Toimintoa ei voi perua.",
     "reviewDeleteConfirm": "Poista",
     "reviewDeleted": "Arvostelu poistettu.",
-    "reviewDeleteError": "Arvosteluasi ei voitu poistaa. Yritä uudelleen."
+    "reviewDeleteError": "Arvosteluasi ei voitu poistaa. Yritä uudelleen.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

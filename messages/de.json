@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Möchtest du deine Bewertung löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
     "reviewDeleteConfirm": "Löschen",
     "reviewDeleted": "Bewertung gelöscht.",
-    "reviewDeleteError": "Deine Bewertung konnte nicht gelöscht werden. Bitte versuche es erneut."
+    "reviewDeleteError": "Deine Bewertung konnte nicht gelöscht werden. Bitte versuche es erneut.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

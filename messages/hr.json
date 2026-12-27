@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Želiš li izbrisati recenziju? Ovu radnju nije moguće poništiti.",
     "reviewDeleteConfirm": "Izbriši",
     "reviewDeleted": "Recenzija je izbrisana.",
-    "reviewDeleteError": "Nismo mogli izbrisati tvoju recenziju. Pokušaj ponovno."
+    "reviewDeleteError": "Nismo mogli izbrisati tvoju recenziju. Pokušaj ponovno.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

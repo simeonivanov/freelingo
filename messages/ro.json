@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Vrei să ștergi recenzia ta? Această acțiune nu poate fi anulată.",
     "reviewDeleteConfirm": "Șterge",
     "reviewDeleted": "Recenzie ștearsă.",
-    "reviewDeleteError": "Nu am putut șterge recenzia. Încearcă din nou."
+    "reviewDeleteError": "Nu am putut șterge recenzia. Încearcă din nou.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

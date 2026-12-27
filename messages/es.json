@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "¿Quieres eliminar tu reseña? Esta acción no se puede deshacer.",
     "reviewDeleteConfirm": "Eliminar",
     "reviewDeleted": "Reseña eliminada.",
-    "reviewDeleteError": "No se pudo eliminar la reseña. Inténtalo de nuevo."
+    "reviewDeleteError": "No se pudo eliminar la reseña. Inténtalo de nuevo.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "確定要刪除你的評價嗎？此操作無法復原。",
     "reviewDeleteConfirm": "刪除",
     "reviewDeleted": "評價已刪除。",
-    "reviewDeleteError": "無法刪除你的評價，請再試一次。"
+    "reviewDeleteError": "無法刪除你的評價，請再試一次。",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

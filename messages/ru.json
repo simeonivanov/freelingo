@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Вы хотите удалить свой отзыв? Это действие нельзя отменить.",
     "reviewDeleteConfirm": "Удалить",
     "reviewDeleted": "Отзыв удален.",
-    "reviewDeleteError": "Не удалось удалить отзыв. Повторите попытку."
+    "reviewDeleteError": "Не удалось удалить отзыв. Повторите попытку.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

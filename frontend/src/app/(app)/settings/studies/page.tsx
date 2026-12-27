@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
+import { AudioSpeedSection } from '@/components/settings/AudioSpeedSection'
 import { ConversationSection } from '@/components/settings/ConversationSection'
 import { SettingsSections } from '@/components/settings/SettingsSections'
 import { StudyLanguagesSection } from '@/components/settings/StudyLanguagesSection'
@@ -19,6 +20,7 @@ export default function StudiesPage() {
   )
   const languagesTitle = languages('myLanguages')
   const timingTitle = t('cardConversationTiming')
+  const audioSpeedTitle = t('cardAudioSpeed')
   const voiceTitle = t('cardTutorVoice')
   const usageTitle = t('cardCurrentUsage')
 
@@ -50,6 +52,11 @@ export default function StudiesPage() {
           id: 'conversation',
           title: timingTitle,
           content: <ConversationSection title={timingTitle} />,
+        },
+        {
+          id: 'audio-speed',
+          title: audioSpeedTitle,
+          content: <AudioSpeedSection title={audioSpeedTitle} />,
         },
         ...(showVoice
           ? [

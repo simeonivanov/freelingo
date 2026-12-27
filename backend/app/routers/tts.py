@@ -22,7 +22,7 @@ from app.services.chat_markdown import chat_markdown_to_speech
 from app.services.gemini_tts_service import GeminiTTSService
 from app.services.prompts.common import TUTOR_DISPLAY_NAME
 from app.services.tour_audio import get_tour_audio
-from app.services.tts_service import OpenAITTSService, get_tts_audio_format
+from app.services.tts_service import KokoroTTSService, OpenAITTSService, get_tts_audio_format
 
 router = APIRouter(prefix="/api", tags=["tts"])
 logger = get_logger(__name__)
@@ -121,7 +121,13 @@ async def text_to_speech(
     voice = (body.voice or None) if settings.TTS_PROVIDER != "local" else None
     if voice and voice not in CLOUD_TTS_VOICES:
         raise HTTPException(status_code=400, detail="Invalid voice name")
-    audio = await tts_service.synthesize(text, voice, language=language)
+    if isinstance(tts_service, KokoroTTSService):
+        # Local provider: apply the user's speed preference when set.
+        audio = await tts_service.synthesize(
+            text, voice, language=language, speed=current_user.tts_speed
+        )
+    else:
+        audio = await tts_service.synthesize(text, voice, language=language)
     _, media_type = get_tts_audio_format(tts_service)
     synth_ms = (time.perf_counter() - synth_t0) * 1000
     total_ms = (time.perf_counter() - t0) * 1000

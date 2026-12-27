@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "ご自身のレビューを削除しますか？ この操作は取り消せません。",
     "reviewDeleteConfirm": "削除",
     "reviewDeleted": "レビューを削除しました。",
-    "reviewDeleteError": "レビューを削除できませんでした。もう一度お試しください。"
+    "reviewDeleteError": "レビューを削除できませんでした。もう一度お試しください。",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

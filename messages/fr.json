@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Voulez-vous supprimer votre avis ? Cette action est irréversible.",
     "reviewDeleteConfirm": "Supprimer",
     "reviewDeleted": "Avis supprimé.",
-    "reviewDeleteError": "Impossible de supprimer votre avis. Veuillez réessayer."
+    "reviewDeleteError": "Impossible de supprimer votre avis. Veuillez réessayer.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

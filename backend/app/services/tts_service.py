@@ -47,7 +47,11 @@ class KokoroTTSService:
         self.voice = voice
 
     def get_cache_key(
-        self, text: str, voice: str | None = None, language: str | None = None
+        self,
+        text: str,
+        voice: str | None = None,
+        language: str | None = None,
+        speed: float | None = None,
     ) -> str:
         identity = {
             "text": text,
@@ -55,7 +59,7 @@ class KokoroTTSService:
             "provider": "local",
             "model": "supertonic-3",
             "voice": voice or self.voice,
-            "speed": get_local_tts_speed(),
+            "speed": get_local_tts_speed() if speed is None else speed,
             "format": "mp3",
         }
         return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
@@ -73,7 +77,11 @@ class KokoroTTSService:
             r.raise_for_status()
 
     async def synthesize(
-        self, text: str, voice: str | None = None, language: str | None = None
+        self,
+        text: str,
+        voice: str | None = None,
+        language: str | None = None,
+        speed: float | None = None,
     ) -> bytes:
         """Call a local OpenAI-compatible TTS server and return MP3 audio bytes.
 
@@ -97,7 +105,7 @@ class KokoroTTSService:
                     "input": text,
                     "voice": voice or self.voice,
                     "lang": lang,
-                    "speed": get_local_tts_speed(),
+                    "speed": get_local_tts_speed() if speed is None else speed,
                     "response_format": "wav",
                 },
                 timeout=60.0,

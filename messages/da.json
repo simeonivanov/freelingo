@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Vil du slette din anmeldelse? Handlingen kan ikke fortrydes.",
     "reviewDeleteConfirm": "Slet",
     "reviewDeleted": "Anmeldelsen er slettet.",
-    "reviewDeleteError": "Vi kunne ikke slette din anmeldelse. Prøv igen."
+    "reviewDeleteError": "Vi kunne ikke slette din anmeldelse. Prøv igen.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

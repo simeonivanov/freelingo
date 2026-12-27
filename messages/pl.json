@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Czy chcesz usunąć swoją recenzję? Tej czynności nie można cofnąć.",
     "reviewDeleteConfirm": "Usuń",
     "reviewDeleted": "Recenzja usunięta.",
-    "reviewDeleteError": "Nie udało się usunąć recenzji. Spróbuj ponownie."
+    "reviewDeleteError": "Nie udało się usunąć recenzji. Spróbuj ponownie.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

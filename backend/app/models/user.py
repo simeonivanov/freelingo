@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text, false
+from sqlalchemy import Boolean, DateTime, Float, Integer, String, Text, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.config import settings
@@ -47,6 +47,8 @@ class User(Base):
         default=0,
         server_default="0",
     )
+    # Local TTS playback speed preference; None = server default (speed file).
+    tts_speed: Mapped[float | None] = mapped_column(Float, nullable=True, default=None)
     conversation_weekly_sessions: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "작성한 후기를 삭제하시겠어요? 이 작업은 되돌릴 수 없습니다.",
     "reviewDeleteConfirm": "삭제",
     "reviewDeleted": "후기를 삭제했습니다.",
-    "reviewDeleteError": "후기를 삭제하지 못했습니다. 다시 시도해 주세요."
+    "reviewDeleteError": "후기를 삭제하지 못했습니다. 다시 시도해 주세요.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

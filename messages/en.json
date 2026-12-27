@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Do you want to delete your review? This action cannot be undone.",
     "reviewDeleteConfirm": "Delete",
     "reviewDeleted": "Review deleted.",
-    "reviewDeleteError": "We could not delete your review. Please try again."
+    "reviewDeleteError": "We could not delete your review. Please try again.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

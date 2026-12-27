@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Wil je je review verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
     "reviewDeleteConfirm": "Verwijderen",
     "reviewDeleted": "Review verwijderd.",
-    "reviewDeleteError": "Je review kon niet worden verwijderd. Probeer het opnieuw."
+    "reviewDeleteError": "Je review kon niet worden verwijderd. Probeer het opnieuw.",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

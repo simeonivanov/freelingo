@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "确定要删除你的评价吗？此操作无法撤销。",
     "reviewDeleteConfirm": "删除",
     "reviewDeleted": "评价已删除。",
-    "reviewDeleteError": "无法删除你的评价，请重试。"
+    "reviewDeleteError": "无法删除你的评价，请重试。",
+    "cardAudioSpeed": "Audio speed",
+    "audioSpeed": "Audio speed",
+    "audioSpeedHint": "How fast Lingu reads aloud. Applies to lesson and exercise audio.",
+    "saveAudioSpeed": "Save Changes",
+    "audioSpeedSaved": "Audio speed saved."
   },
   "legal": {
     "terms": {

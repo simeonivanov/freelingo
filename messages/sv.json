@@ -810,7 +810,12 @@
     "reviewDeleteMessage": "Vill du radera ditt omdöme? Åtgärden kan inte ångras.",
     "reviewDeleteConfirm": "Radera",
     "reviewDeleted": "Omdömet har raderats.",
-    "reviewDeleteError": "Det gick inte att radera omdömet. Försök igen."
+    "reviewDeleteError": "Det gick inte att radera omdömet. Försök igen.",
+    "cardAudioSpeed": "Ljudhastighet",
+    "audioSpeed": "Ljudhastighet",
+    "audioSpeedHint": "Hur snabbt Lingu läser högt. Gäller ljudet i lektioner och övningar.",
+    "saveAudioSpeed": "Spara ändringar",
+    "audioSpeedSaved": "Ljudhastigheten har sparats."
   },
   "legal": {
     "terms": {
