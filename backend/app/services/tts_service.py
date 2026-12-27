@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import time
 
 import httpx
@@ -18,6 +19,21 @@ _OPENAI_REALTIME_VOICES = frozenset(
 )
 
 
+def get_local_tts_speed() -> float:
+    """Live local-TTS speed from TTS_SPEED_FILE (default 1.0, clamped 0.5-1.5).
+
+    Re-read on every synthesis so editing the mounted file on the host
+    changes the next clip without rebuilding or restarting the backend.
+    """
+    path = os.environ.get("TTS_SPEED_FILE", "/app/tts-speed.txt")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            value = float(fh.read().strip())
+    except (OSError, ValueError):
+        return 1.0
+    return min(1.5, max(0.5, value))
+
+
 def get_tts_audio_format(service: object) -> tuple[str, str]:
     """Return the file extension and MIME type of the selected adapter's output."""
     if isinstance(service, (GeminiTTSService, OpenAITTSService)):
@@ -29,6 +45,20 @@ class KokoroTTSService:
     def __init__(self, base_url: str, voice: str) -> None:
         self.base_url = base_url
         self.voice = voice
+
+    def get_cache_key(
+        self, text: str, voice: str | None = None, language: str | None = None
+    ) -> str:
+        identity = {
+            "text": text,
+            "locale": language,
+            "provider": "local",
+            "model": "supertonic-3",
+            "voice": voice or self.voice,
+            "speed": get_local_tts_speed(),
+            "format": "mp3",
+        }
+        return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
     async def health(self) -> None:
         """Raise if the local TTS server is unreachable.
@@ -48,9 +78,9 @@ class KokoroTTSService:
         """Call a local OpenAI-compatible TTS server and return MP3 audio bytes.
 
         Local patch: speaks Supertonic 3 (`supertonic serve`) instead of
-        Kokoro-FastAPI. Supertonic needs an explicit language code, a fixed
-        slower speed, and only emits WAV -- so request WAV and transcode to
-        MP3 with lameenc.
+        Kokoro-FastAPI. Supertonic needs an explicit language code and only
+        emits WAV -- so request WAV (speed from the live speed file) and
+        transcode to MP3 with lameenc.
         """
         lang = (language or "sv").split("-")[0].lower() or "sv"
         if lang not in {
@@ -67,7 +97,7 @@ class KokoroTTSService:
                     "input": text,
                     "voice": voice or self.voice,
                     "lang": lang,
-                    "speed": 1.0,
+                    "speed": get_local_tts_speed(),
                     "response_format": "wav",
                 },
                 timeout=60.0,

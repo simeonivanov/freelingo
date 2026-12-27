@@ -10,7 +10,12 @@ from pathlib import Path
 
 from app.core.config import settings
 from app.services.gemini_tts_service import GeminiTTSService
-from app.services.tts_service import KokoroTTSService, OpenAITTSService, get_tts_audio_format
+from app.services.tts_service import (
+    KokoroTTSService,
+    OpenAITTSService,
+    get_local_tts_speed,
+    get_tts_audio_format,
+)
 
 
 async def get_tour_audio(
@@ -31,7 +36,7 @@ async def get_tour_audio(
             "provider": "local",
             "model": "kokoro",
             "voice": effective_voice,
-            "speed": 1.0,
+            "speed": get_local_tts_speed(),
             "format": "mp3",
         }
         key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()

@@ -12,6 +12,9 @@ services:
       # LAN-reachable so the phone can open ws://192.168.x.x:8000/ws/conversation
       # directly (no Caddy router). Same HTTP trust boundary as :3000.
       - "8000:8000"
+    volumes:
+      # Live-editable local TTS speed (re-read per synthesis; no restart).
+      - ./tts-speed.txt:/app/tts-speed.txt:ro
 
   supertonic:
     build:
