@@ -20,7 +20,7 @@ _OPENAI_REALTIME_VOICES = frozenset(
 
 
 def get_local_tts_speed() -> float:
-    """Live local-TTS speed from TTS_SPEED_FILE (default 1.0, clamped 0.7-1.5).
+    """Live local-TTS speed from TTS_SPEED_FILE (default 0.7, clamped 0.7-1.5).
 
     Re-read on every synthesis so editing the mounted file on the host
     changes the next clip without rebuilding or restarting the backend.
@@ -31,7 +31,7 @@ def get_local_tts_speed() -> float:
         with open(path, encoding="utf-8") as fh:
             value = float(fh.read().strip())
     except (OSError, ValueError):
-        return 1.0
+        return 0.7
     return min(1.5, max(0.7, value))
 
 

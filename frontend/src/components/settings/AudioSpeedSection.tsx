@@ -12,12 +12,12 @@ export function AudioSpeedSection({ title }: { title?: string } = {}) {
   const userId = user?.id
   const savedSpeed = user?.tts_speed
 
-  const [speed, setSpeed] = useState<number>(1.0)
+  const [speed, setSpeed] = useState<number>(0.7)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   useEffect(() => {
-    setSpeed(typeof savedSpeed === 'number' ? savedSpeed : 1.0)
+    setSpeed(typeof savedSpeed === 'number' ? savedSpeed : 0.7)
   }, [sessionVersion, userId, savedSpeed])
 
   async function handleSave() {
