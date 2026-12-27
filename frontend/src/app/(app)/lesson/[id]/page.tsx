@@ -776,7 +776,7 @@ function LessonContent() {
               {lesson?.title}
             </p>
             {explanation && (
-              <div className="mt-4 max-w-[70ch] space-y-3">
+              <div className="mt-4 max-w-[70ch] space-y-6">
                 {explanation.text != null &&
                   String(explanation.text)
                     .split(/\n{2,}/)
@@ -864,12 +864,18 @@ function LessonContent() {
                 </button>
                 {nativeExplanationOpen &&
                   (nativeExplanation ? (
-                    <div className="mt-3 max-w-[70ch] space-y-3">
-                      {String(nativeExplanation.text ?? '') && (
-                        <p className="text-fl-muted-1 text-base leading-relaxed">
-                          {String(nativeExplanation.text)}
-                        </p>
-                      )}
+                    <div className="mt-3 max-w-[70ch] space-y-6">
+                      {String(nativeExplanation.text ?? '') &&
+                        String(nativeExplanation.text)
+                          .split(/\n{2,}/)
+                          .map((paragraph, i) => (
+                            <p
+                              key={i}
+                              className="text-fl-muted-1 text-base leading-relaxed"
+                            >
+                              {paragraph}
+                            </p>
+                          ))}
                       {(nativeExplanation.key_points as string[])?.length >
                         0 && (
                         <ul className="space-y-1">
