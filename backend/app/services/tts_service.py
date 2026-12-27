@@ -35,6 +35,65 @@ def get_local_tts_speed() -> float:
     return min(1.5, max(0.7, value))
 
 
+import re as _re
+
+_SENTENCE_END = _re.compile(r"(?<=[.!?])\s+(?=[A-ZÅÄÖ\"'“])")
+
+
+def _split_sentences(text: str) -> list[str]:
+    """Split text into sentences, keeping each chunk speakable on its own."""
+    cleaned = " ".join(text.split())
+    parts = [p.strip() for p in _SENTENCE_END.split(cleaned) if p.strip()]
+    return parts or [cleaned]
+
+
+def _trim_silence(samples: list[int], rate: int) -> list[int]:
+    """Drop leading/trailing near-silence, keeping a small natural pad."""
+    threshold = 300
+    pad = int(rate * 0.05)
+    first = next((i for i, s in enumerate(samples) if abs(s) >= threshold), None)
+    last = next(
+        (i for i in range(len(samples) - 1, -1, -1) if abs(samples[i]) >= threshold),
+        None,
+    )
+    if first is None or last is None:
+        return samples
+    return samples[max(0, first - pad) : min(len(samples), last + pad + 1)]
+
+
+def _join_wavs(parts: list[bytes]) -> bytes:
+    """Trim and join per-sentence WAVs with a fixed 0.35s pause."""
+    import io
+    import struct
+    import wave
+
+    gap_frames = int(44100 * 0.35)
+    joined: list[int] = []
+    rate = 44100
+    for idx, part in enumerate(parts):
+        with wave.open(io.BytesIO(part), "rb") as wav:
+            rate = wav.getframerate()
+            raw = wav.readframes(wav.getnframes())
+            ch = wav.getnchannels()
+            sw = wav.getsampwidth()
+        if sw != 2:
+            raise ValueError("expected 16-bit PCM wav")
+        samples = list(struct.unpack("<" + "h" * (len(raw) // 2), raw))
+        if ch > 1:
+            samples = samples[::ch]
+        trimmed = _trim_silence(samples, rate)
+        if idx > 0:
+            joined.extend([0] * int(rate * 0.35))
+        joined.extend(trimmed)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes(struct.pack("<" + "h" * len(joined), *joined))
+    return out.getvalue()
+
+
 def get_tts_audio_format(service: object) -> tuple[str, str]:
     """Return the file extension and MIME type of the selected adapter's output."""
     if isinstance(service, (GeminiTTSService, OpenAITTSService)):
@@ -90,6 +149,11 @@ class KokoroTTSService:
         Kokoro-FastAPI. Supertonic needs an explicit language code and only
         emits WAV -- so request WAV (speed from the live speed file) and
         transcode to MP3 with lameenc.
+
+        Supertonic at low speeds inserts long stochastic silence holes when
+        synthesizing multi-sentence text in one call, so split into
+        sentences, synthesize each, trim padding silence, and join with a
+        fixed pause. Falls back to whole-text synthesis on any failure.
         """
         lang = (language or "sv").split("-")[0].lower() or "sv"
         if lang not in {
@@ -98,21 +162,41 @@ class KokoroTTSService:
             "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi",
         }:
             lang = "na"
+        eff_speed = min(
+            1.5, max(0.7, get_local_tts_speed() if speed is None else speed)
+        )
+        eff_voice = voice or self.voice
+
         async with httpx.AsyncClient() as client:
-            response = await client.post(
-                f"{self.base_url}/v1/audio/speech",
-                json={
-                    "model": "supertonic-3",
-                    "input": text,
-                    "voice": voice or self.voice,
-                    "lang": lang,
-                    "speed": min(1.5, max(0.7, get_local_tts_speed() if speed is None else speed)),
-                    "response_format": "wav",
-                },
-                timeout=60.0,
-            )
-            response.raise_for_status()
-            wav_bytes = response.content
+
+            async def _synth_one(chunk: str) -> bytes:
+                resp = await client.post(
+                    f"{self.base_url}/v1/audio/speech",
+                    json={
+                        "model": "supertonic-3",
+                        "input": chunk,
+                        "voice": eff_voice,
+                        "lang": lang,
+                        "speed": eff_speed,
+                        "response_format": "wav",
+                    },
+                    timeout=60.0,
+                )
+                resp.raise_for_status()
+                return resp.content
+
+            sentences = _split_sentences(text)
+            wav_bytes: bytes | None = None
+            if len(sentences) > 1:
+                try:
+                    parts = []
+                    for sentence in sentences:
+                        parts.append(await _synth_one(sentence))
+                    wav_bytes = _join_wavs(parts)
+                except Exception:
+                    wav_bytes = None
+            if wav_bytes is None:
+                wav_bytes = await _synth_one(text)
 
         import io
         import wave
