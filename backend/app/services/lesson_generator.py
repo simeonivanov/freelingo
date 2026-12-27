@@ -34,9 +34,13 @@ PREVIOUS_LESSONS_LIMIT = 6
 PREVIOUS_LESSON_SENTENCES = 3
 PREVIOUS_LESSON_WORDS = 6
 PREVIOUS_LESSON_TRAPS = 2
-PREVIOUS_LESSON_FOCUS_CHARS = 140
+# Was 140: too small — rules stated in a second paragraph never reached the prompt.
+PREVIOUS_LESSON_FOCUS_CHARS = 900
+PREVIOUS_LESSON_KEY_POINTS = 4
+PREVIOUS_LESSON_EXERCISES = 6
 PREVIOUS_LESSON_TEXT_CHARS = 120
 UNIT_VOCABULARY_LIMIT = 40
+COVERAGE_LEDGER_LIMIT = 60
 
 
 def _compact(value: Any, limit: int) -> str:
@@ -53,11 +57,24 @@ def _as_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
+def _exercise_answers(content: dict[str, Any]) -> list[str]:
+    """Correct answers of the stored exercises (what was actually practiced)."""
+    answers: list[str] = []
+    for ex in _as_list(content.get("exercises")):
+        if not isinstance(ex, dict):
+            continue
+        correct = ex.get("correct")
+        if correct:
+            answers.append(_compact(correct, 60))
+    return answers
+
+
 def build_previous_lessons_summary(previous_lessons: list[dict[str, Any]]) -> str:
     """Summarize the already generated lessons of a unit.
 
     The summary is injected into the generation prompt so a new lesson can avoid repeating the
-    explanations, example sentences, vocabulary, and common traps its siblings already used.
+    explanations, example sentences, vocabulary, and common traps its siblings already used, and
+    so it only tests forms those lessons actually covered (see build_coverage_ledger).
     """
     entries: list[str] = []
     unit_words: list[str] = []
@@ -98,6 +115,18 @@ def build_previous_lessons_summary(previous_lessons: list[dict[str, Any]]) -> st
         if focus:
             lines.append(f"  explained: {focus}")
 
+        key_points = [
+            _compact(point, 160)
+            for point in _as_list(explanation.get("key_points"))
+            if isinstance(point, str) and point.strip()
+        ][:PREVIOUS_LESSON_KEY_POINTS]
+        if key_points:
+            lines.append(f"  key_points: {' | '.join(key_points)}")
+
+        practiced = _exercise_answers(content)[:PREVIOUS_LESSON_EXERCISES]
+        if practiced:
+            lines.append(f"  exercised (correct answers): {' | '.join(practiced)}")
+
         sentences = [
             _compact(example.get("sentence"), PREVIOUS_LESSON_TEXT_CHARS)
             for example in _as_list(explanation.get("examples"))
@@ -126,6 +155,102 @@ def build_previous_lessons_summary(previous_lessons: list[dict[str, Any]]) -> st
         joined = ", ".join(unit_words[:UNIT_VOCABULARY_LIMIT])
         summary = f"{summary}\n\nVocabulary already introduced in this unit: {joined}"
     return summary
+
+
+def build_coverage_ledger(previous_lessons: list[dict[str, Any]]) -> str:
+    """Per-unit inventory: vocabulary introduced vs. actually practiced.
+
+    Derived from stored lesson content (no new tables): vocabulary words are
+    INTRODUCED, exercise correct answers are PRACTICED. A form explained in a
+    sibling lesson but never exercised lands in INTRODUCED ONLY, which tells
+    the next generation to recap it before testing (the 'hennes' gap).
+    """
+    introduced: list[str] = []
+    seen_intro: set[str] = set()
+    practiced: list[str] = []
+    seen_practiced: set[str] = set()
+    for previous in previous_lessons:
+        content = previous.get("content")
+        content = content if isinstance(content, dict) else {}
+        for item in _as_list(content.get("vocabulary")):
+            if isinstance(item, dict) and item.get("word"):
+                word = _compact(item.get("word"), 40)
+                key = word.casefold()
+                if key and key not in seen_intro:
+                    seen_intro.add(key)
+                    introduced.append(word)
+        for answer in _exercise_answers(content):
+            key = answer.casefold()
+            if key and key not in seen_practiced:
+                seen_practiced.add(key)
+                practiced.append(answer)
+    if not introduced and not practiced:
+        return ""
+    lines = [
+        "PRACTICED (explained and exercised — safe to test): "
+        + (", ".join(practiced[:COVERAGE_LEDGER_LIMIT]) or "(none yet)")
+    ]
+    introduced_only = [w for w in introduced if w.casefold() not in seen_practiced]
+    if introduced_only:
+        lines.append(
+            "INTRODUCED ONLY (explained but never practiced — recap before testing): "
+            + ", ".join(introduced_only[:COVERAGE_LEDGER_LIMIT])
+        )
+    return "\n".join(lines)
+
+
+def find_untaught_tested_forms(lesson: LessonContent, previous_lessons: list[dict[str, Any]]) -> list[str]:
+    """Heuristic post-check: exercise answers never explained or practiced before.
+
+    Conservative by design — only flags single/multi-word answers that appear
+    in no previous explanation/key_points, were never a correct answer before,
+    and are not stated in this lesson's own explanation. Listening audio text
+    is excluded from the "explained" evidence: hearing a form is not being
+    taught it.
+    """
+    explained: list[str] = []
+    practiced: set[str] = set()
+    for previous in previous_lessons:
+        content = previous.get("content")
+        content = content if isinstance(content, dict) else {}
+        explanation = content.get("explanation")
+        explanation = explanation if isinstance(explanation, dict) else {}
+        for part in [explanation.get("text"), *_as_list(explanation.get("key_points"))]:
+            if isinstance(part, str) and part.strip():
+                explained.append(part.casefold())
+        for answer in _exercise_answers(content):
+            practiced.add(answer.casefold())
+    own_explanation = ""
+    if isinstance(lesson.explanation, dict):
+        own_text = lesson.explanation.get("text") or ""
+    else:
+        own_text = getattr(lesson.explanation, "text", "") or ""
+    own_points = lesson.explanation.get("key_points") if isinstance(lesson.explanation, dict) else getattr(lesson.explanation, "key_points", [])
+    own_explanation = " ".join(
+        p for p in [own_text, *(_as_list(own_points) if isinstance(own_points, list) else [])] if isinstance(p, str)
+    ).casefold()
+
+    def _taught(answer: str) -> bool:
+        folded = answer.casefold().strip()
+        if not folded:
+            return True
+        if folded in practiced or folded in own_explanation:
+            return True
+        # Mentioned in a previous explanation but never exercised there, and
+        # not recapped here: exactly the "hennes" gap. Free-form long answers
+        # (sentences, names) are not single forms and are not flagged.
+        explained_before = any(folded in text for text in explained)
+        is_single_form = len(folded.split()) <= 2 and len(folded) <= 30
+        if explained_before and is_single_form:
+            return False
+        return True
+
+    untaught: list[str] = []
+    for exercise in lesson.exercises:
+        answer = (exercise.correct or "").strip()
+        if answer and not _taught(answer) and answer.casefold() not in [u.casefold() for u in untaught]:
+            untaught.append(answer)
+    return untaught
 
 
 def hint_reveals_answer(native_hint: str | None, correct_answer: str | None) -> bool:
@@ -177,6 +302,7 @@ async def generate_lesson(
     language_prompt_overlay = get_language_prompt_overlay(target_language)
     valid_slugs = get_valid_grammar_slugs(target_language)
     valid_slugs_str = ", ".join(sorted(valid_slugs))
+    siblings = previous_lessons or []
     prompt = build_lesson_generation_prompt(
         cefr_level=cefr_level,
         target_language_name=target_language_name,
@@ -190,13 +316,37 @@ async def generate_lesson(
         day=day,
         valid_slugs=valid_slugs_str,
         language_prompt_overlay=language_prompt_overlay,
-        previous_lessons_summary=build_previous_lessons_summary(previous_lessons or []),
+        previous_lessons_summary=build_previous_lessons_summary(siblings),
+        coverage_ledger=build_coverage_ledger(siblings),
     )
 
-    lesson = await llm_adapter.structured_output(
-        [{"role": "system", "content": prompt}],
-        ListeningLessonContent if lesson_type == "listening" else LessonContent,
-    )
+    schema = ListeningLessonContent if lesson_type == "listening" else LessonContent
+    lesson = await llm_adapter.structured_output([{"role": "system", "content": prompt}], schema)
+
+    # Post-generation teach-before-test check: one corrective retry if an
+    # exercise tests a form no previous lesson taught/practiced and this
+    # lesson's explanation does not state. Best-effort: keep the candidate
+    # with fewer violations rather than failing generation outright.
+    untaught = find_untaught_tested_forms(lesson, siblings)
+    if untaught:
+        correction = (
+            prompt
+            + "\n\nCORRECTION REQUIRED: the previous draft tested these forms without "
+            "teaching them: "
+            + ", ".join(untaught)
+            + ". Regenerate the lesson so every tested form is either stated in this "
+            "lesson explanation (add a short recap paragraph first) or was already "
+            "explained and exercised in a previous lesson. Do not test those forms "
+            "unless you teach them here."
+        )
+        try:
+            candidate = await llm_adapter.structured_output(
+                [{"role": "system", "content": correction}], schema
+            )
+            if len(find_untaught_tested_forms(candidate, siblings)) <= len(untaught):
+                lesson = candidate
+        except Exception:
+            pass
     if lesson_type == "listening" and not any(
         exercise.type == "listening" for exercise in lesson.exercises
     ):

@@ -766,21 +766,25 @@ function LessonContent() {
             </p>
             {explanation && (
               <div className="mt-4 max-w-[70ch] space-y-3">
-                {explanation.text != null && (
-                  <TargetLanguageText
-                    as="p"
-                    languageCode={targetLanguageCode}
-                    className="text-fl-muted-1 word-selectable cursor-text select-text"
-                    onPointerUp={() =>
-                      handleTextSelection(
-                        String(explanation.text),
-                        lesson?.cefr_level ?? 'B1'
-                      )
-                    }
-                  >
-                    {String(explanation.text)}
-                  </TargetLanguageText>
-                )}
+                {explanation.text != null &&
+                  String(explanation.text)
+                    .split(/\n{2,}/)
+                    .map((paragraph, i) => (
+                      <TargetLanguageText
+                        key={i}
+                        as="p"
+                        languageCode={targetLanguageCode}
+                        className="text-fl-muted-1 word-selectable cursor-text select-text"
+                        onPointerUp={() =>
+                          handleTextSelection(
+                            paragraph,
+                            lesson?.cefr_level ?? 'B1'
+                          )
+                        }
+                      >
+                        {paragraph}
+                      </TargetLanguageText>
+                    ))}
                 {(explanation.key_points as string[])?.length > 0 && (
                   <ul className="border-fl-border space-y-1 border-t pt-3">
                     {(explanation.key_points as string[]).map((kp, i) => (
